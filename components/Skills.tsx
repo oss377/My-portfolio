@@ -1,255 +1,370 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FaReact, FaPython, FaNodeJs, FaJava } from 'react-icons/fa';
-import { SiNextdotjs, SiTailwindcss, SiTypescript, SiCloudinary, SiDjango, SiFirebase, SiCplusplus } from 'react-icons/si';
-import { SiReact as SiReactNative } from 'react-icons/si';
-import { useTheme } from '@/context/ThemeContext';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import type { IconType } from 'react-icons';
+import { FaJava, FaNodeJs, FaReact, FaTimes } from 'react-icons/fa';
+import {
+  SiCloudinary,
+  SiCplusplus,
+  SiFirebase,
+  SiMongodb,
+  SiNextdotjs,
+  SiPostgresql,
+  SiReact as SiReactNative,
+  SiTailwindcss,
+  SiTypescript,
+} from 'react-icons/si';
 import { useLanguage } from '@/context/LanguageContext';
+import SectionHeading from './SectionHeading';
+
+type SkillCategory = 'frontend' | 'backend' | 'mobile' | 'database' | 'tools';
+type Filter = 'all' | SkillCategory;
 
 interface Skill {
   name: string;
-  icon: React.ReactNode;
-  logoUrl?: string;
-  description: string;
+  category: SkillCategory;
+  proficiency: number;
+  icon: IconType;
+  color: string;
+  tile: string;
 }
 
 const skills: Skill[] = [
   {
     name: 'React',
-    icon: <FaReact size={40} className="text-blue-500" />,
-    description: 'I build dynamic SPAs with reusable components, hooks for state management, and integrate APIs for real-time data fetching in modern web applications.',
+    category: 'frontend',
+    proficiency: 5,
+    icon: FaReact,
+    color: 'text-cyan-500',
+    tile: 'from-cyan-500/20 to-sky-500/20',
   },
   {
     name: 'React Native',
-    icon: <SiReactNative size={40} className="text-blue-500" />,
-    description: 'I develop cross-platform mobile apps using Expo, implement native modules, and create responsive UIs that work seamlessly on both iOS and Android.',
+    category: 'mobile',
+    proficiency: 4,
+    icon: SiReactNative,
+    color: 'text-sky-500',
+    tile: 'from-sky-500/20 to-blue-500/20',
   },
   {
     name: 'Next.js',
-    icon: <SiNextdotjs size={40} className="text-black dark:text-white" />,
-    description: 'I leverage SSR and SSG for optimal SEO, implement API routes for full-stack solutions, and use App Router for scalable, high-performance applications.',
+    category: 'frontend',
+    proficiency: 5,
+    icon: SiNextdotjs,
+    color: 'text-slate-900 dark:text-white',
+    tile: 'from-slate-500/20 to-slate-900/10',
   },
   {
     name: 'TypeScript',
-    icon: <SiTypescript size={40} className="text-blue-600" />,
-    description: 'I implement type safety across projects, define interfaces for complex data structures, and enhance code maintainability in large-scale applications.',
+    category: 'frontend',
+    proficiency: 4,
+    icon: SiTypescript,
+    color: 'text-blue-500',
+    tile: 'from-blue-500/20 to-sky-500/20',
   },
   {
     name: 'Tailwind CSS',
-    icon: <SiTailwindcss size={40} className="text-teal-500" />,
-    description: 'I rapidly prototype responsive designs, create custom utility classes, and build consistent design systems with dark mode support.',
+    category: 'frontend',
+    proficiency: 5,
+    icon: SiTailwindcss,
+    color: 'text-teal-500',
+    tile: 'from-teal-500/20 to-cyan-500/20',
   },
   {
-    name: 'Python',
-    icon: <FaPython size={40} className="text-blue-800" />,
-    description: 'I develop backend APIs, automate workflows with scripts, perform data analysis with Pandas, and build machine learning models for various applications.',
+    name: 'PostgreSQL',
+    category: 'database',
+    proficiency: 4,
+    icon: SiPostgresql,
+    color: 'text-sky-600 dark:text-sky-400',
+    tile: 'from-sky-500/20 to-indigo-500/20',
   },
   {
-    name: 'Django',
-    icon: <SiDjango size={40} className="text-green-800" />,
-    description: 'I build secure REST APIs with Django REST Framework, implement authentication systems, and create scalable web applications with PostgreSQL.',
+    name: 'MongoDB',
+    category: 'database',
+    proficiency: 4,
+    icon: SiMongodb,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    tile: 'from-emerald-500/20 to-green-500/20',
   },
   {
     name: 'Node.js',
-    icon: <FaNodeJs size={40} className="text-green-600" />,
-    description: 'I create RESTful APIs with Express.js, implement real-time features with Socket.io, and build scalable server-side applications.',
+    category: 'backend',
+    proficiency: 4,
+    icon: FaNodeJs,
+    color: 'text-green-500',
+    tile: 'from-green-500/20 to-emerald-500/20',
   },
   {
     name: 'Firebase',
-    icon: <SiFirebase size={40} className="text-orange-500" />,
-    description: 'I implement user authentication, use Firestore for real-time databases, handle file storage, and deploy serverless functions.',
+    category: 'backend',
+    proficiency: 4,
+    icon: SiFirebase,
+    color: 'text-amber-500',
+    tile: 'from-amber-500/20 to-orange-500/20',
   },
   {
     name: 'Java',
-    icon: <FaJava size={40} className="text-red-600" />,
-    description: 'I develop enterprise applications using Spring Boot, create Android apps, and build robust systems with object-oriented design patterns.',
+    category: 'mobile',
+    proficiency: 4,
+    icon: FaJava,
+    color: 'text-red-500',
+    tile: 'from-red-500/20 to-orange-500/20',
   },
   {
     name: 'C++',
-    icon: <SiCplusplus size={40} className="text-blue-700" />,
-    description: 'I build high-performance applications, work with memory management, and develop system-level software requiring optimal resource utilization.',
+    category: 'backend',
+    proficiency: 3,
+    icon: SiCplusplus,
+    color: 'text-blue-600 dark:text-blue-400',
+    tile: 'from-blue-600/20 to-indigo-500/20',
   },
   {
     name: 'Cloudinary',
-    icon: <SiCloudinary size={40} className="text-purple-600" />,
-    description: 'I optimize image delivery with responsive breakpoints, implement video transformations, and manage digital assets efficiently in web applications.',
-  },
-  {
-    name: 'CapCut',
-    icon: null,
-    logoUrl: 'https://www.capcut.com/static/capcut-logo.png',
-    description: 'I create engaging video content with advanced editing, apply visual effects, and produce professional-grade videos for social media and marketing.',
+    category: 'tools',
+    proficiency: 4,
+    icon: SiCloudinary,
+    color: 'text-violet-500',
+    tile: 'from-violet-500/20 to-purple-500/20',
   },
 ];
 
-const Skills: React.FC = () => {
-  const { theme } = useTheme();
+const categoryOrder: Filter[] = ['all', 'frontend', 'backend', 'mobile', 'database', 'tools'];
+
+export default function Skills() {
   const { t } = useLanguage();
-  const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [selected, setSelected] = useState<Skill | null>(null);
 
-  const handleSkillClick = (skill: Skill) => {
-    setSelectedSkill(skill);
-  };
+  const filtered = filter === 'all' ? skills : skills.filter((skill) => skill.category === filter);
 
-  // Close toast on outside click
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (selectedSkill && !(event.target as HTMLElement).closest('.skill-card') && !(event.target as HTMLElement).closest('.toast')) {
-        setSelectedSkill(null);
-      }
+  const categoryLabel = (category: string) => t.skills.categories[category] || category;
+
+  const localize = (skill: Skill) => {
+    const item = t.skills.list.find((entry) => entry.name === skill.name);
+    return {
+      description: item?.description || '',
+      level: t.skills.levels[skill.proficiency] || String(skill.proficiency),
+      categoryLabel: categoryLabel(skill.category),
     };
-    document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
-  }, [selectedSkill]);
-
-  // Safe function to get skill description from translation
-  const getSkillDescription = (skill: Skill): string => {
-    if (!t.skills) return skill.description;
-    
-    // Type-safe access to skill description
-    const skillKey = skill.name.toLowerCase() as keyof typeof t.skills;
-    return (t.skills as any)[skillKey] || skill.description;
   };
+
+  useEffect(() => {
+    if (!selected) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selected]);
+
+  const selectedLocalized = selected ? localize(selected) : null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8 }}
-      viewport={{ once: true }}
-      id="skills"
-      className={`min-h-screen flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 relative ${
-        theme === 'dark' ? 'shiny-dark-blue bg-gradient-to-r from-gray-900 to-indigo-900' : 'shiny-light-blue bg-gradient-to-r from-indigo-100 to-blue-100'
-      } ${selectedSkill ? 'backdrop-blur-sm' : ''}`}
-    >
-      <div className={`container mx-auto transition-all duration-300 ${selectedSkill ? 'blur-sm' : ''}`}>
-        <div className="text-center mb-12">
-          <h2 className={`text-4xl sm:text-5xl font-extrabold mb-4 tracking-tight drop-shadow-lg ${
-            theme === 'dark' ? 'text-white' : 'text-gray-900'
-          }`}>
-            {t.skills?.title || 'My Skills'}
-          </h2>
-          <p className={`text-lg sm:text-xl max-w-3xl mx-auto mb-8 drop-shadow-md ${
-            theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-          }`}>
-            {t.skills?.description || 'Explore the technologies and tools I specialize in to build impactful solutions.'}
-          </p>
+    <section id="skills" className="relative scroll-mt-24 py-24 sm:py-28">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -left-24 top-24 h-80 w-80 rounded-full bg-indigo-400/15 blur-[110px] dark:bg-indigo-600/15" />
+        <div className="absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-fuchsia-300/20 blur-[110px] dark:bg-fuchsia-600/10" />
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading
+          eyebrow={t.skills.eyebrow}
+          title={t.skills.title}
+          description={t.skills.description}
+        />
+        <p className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+          {t.skills.clickHint}
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
+          {categoryOrder.map((key) => {
+            const isActive = filter === key;
+            const label = key === 'all' ? t.skills.all : categoryLabel(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                aria-pressed={isActive}
+                className={`relative overflow-hidden rounded-full border px-4 py-2 text-xs font-semibold transition-colors duration-300 sm:text-sm ${
+                  isActive
+                    ? 'border-transparent text-white'
+                    : 'border-slate-200/80 bg-white/70 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="skill-filter"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 shadow-md shadow-indigo-500/25"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Updated grid layout for 5 cards per row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 max-w-7xl mx-auto">
-          {skills.map((skill, index) => (
-            <motion.div
-              key={index}
-              className={`skill-card p-4 sm:p-6 rounded-2xl shadow-xl flex flex-col items-center justify-center transition-all duration-300 cursor-pointer ${
-                theme === 'dark'
-                  ? 'bg-gray-800/70 backdrop-blur-md border border-gray-700/50 hover:bg-white hover:text-gray-900 hover:border-white/30'
-                  : 'bg-white/70 backdrop-blur-md border border-gray-200/50 hover:bg-gray-900 hover:text-white hover:border-gray-900/30'
-              }`}
-              whileHover={{ scale: 1.05, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => handleSkillClick(skill)}
-            >
-              {skill.logoUrl ? (
-                <img
-                  src={skill.logoUrl}
-                  alt={skill.name}
-                  width={48}
-                  height={48}
-                  className="mb-3 w-10 h-10 sm:w-12 sm:h-12 object-contain"
-                />
-              ) : (
-                <div className="mb-3">{skill.icon}</div>
-              )}
-              <span className={`text-base sm:text-lg font-semibold text-center transition-colors duration-300 ${
-                theme === 'dark' ? 'text-white group-hover:text-gray-900' : 'text-gray-900 group-hover:text-white'
-              }`}>
-                {skill.name}
-              </span>
-            </motion.div>
-          ))}
-        </div>
+        <motion.div
+          layout
+          className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5"
+        >
+          <AnimatePresence mode="popLayout">
+            {filtered.map((skill, index) => {
+              const Icon = skill.icon;
+              return (
+                <motion.button
+                  key={`${filter}-${skill.name}`}
+                  type="button"
+                  layout
+                  initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.35, ease: 'easeOut', delay: index * 0.03 }}
+                  whileHover={{ y: -6 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setSelected(skill)}
+                  className="group relative flex flex-col items-center gap-3 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/70 p-5 text-center shadow-sm backdrop-blur transition-colors duration-300 hover:border-indigo-300/70 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/30 dark:hover:bg-white/[0.05]"
+                  aria-label={`${skill.name} — ${t.skills.clickHint}`}
+                >
+                  <span className="pointer-events-none absolute inset-x-8 -top-10 h-20 rounded-full bg-indigo-500/25 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100" />
+
+                  <span
+                    className={`relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${skill.tile} ${skill.color} ring-1 ring-inset ring-slate-900/5 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110 dark:ring-white/10`}
+                  >
+                    <Icon className="h-7 w-7" />
+                  </span>
+
+                  <span className="relative font-display text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {skill.name}
+                  </span>
+
+                  <span className="relative flex items-center gap-1" aria-hidden="true">
+                    {Array.from({ length: 5 }).map((_, dot) => (
+                      <span
+                        key={dot}
+                        className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+                          dot < skill.proficiency
+                            ? 'bg-gradient-to-r from-indigo-500 to-cyan-400'
+                            : 'bg-slate-200 dark:bg-white/10'
+                        }`}
+                      />
+                    ))}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
       </div>
 
       <AnimatePresence>
-        {selectedSkill && (
+        {selected && selectedLocalized && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            key="skill-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.name}
           >
-            {/* Backdrop */}
-            <div className="absolute inset-0 bg-black/30 backdrop-blur-md" />
-            
-            {/* Toast Card - No hover effects */}
+            <div
+              className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+              onClick={() => setSelected(null)}
+            />
+
             <motion.div
-              className={`toast relative rounded-xl shadow-2xl max-w-md w-full mx-auto z-60 ${
-                theme === 'dark'
-                  ? 'bg-gray-800/95 border border-gray-600'
-                  : 'bg-white/95 border border-gray-300'
-              }`}
-              initial={{ opacity: 0, scale: 0.8, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 20 }}
-              transition={{ 
-                duration: 0.3, 
-                ease: 'easeOut',
-                scale: { type: "spring", damping: 20, stiffness: 300 }
-              }}
+              initial={{ y: 30, opacity: 0, scale: 0.95 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 30, opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+              className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0b1224]"
             >
-              <div className="p-6 sm:p-8">
-                {/* Header with icon and title */}
-                <div className="flex items-center space-x-4 mb-4">
-                  {selectedSkill.logoUrl ? (
-                    <img
-                      src={selectedSkill.logoUrl}
-                      alt={selectedSkill.name}
-                      width={48}
-                      height={48}
-                      className="w-12 h-12 object-contain flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
-                      {selectedSkill.icon}
+              <div className="relative overflow-hidden p-6 sm:p-8">
+                <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-indigo-500/15 blur-3xl" />
+
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/70 text-slate-500 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-white"
+                  aria-label={t.skills.close}
+                >
+                  <FaTimes className="h-4 w-4" />
+                </button>
+
+                {(() => {
+                  const Icon = selected.icon;
+                  return (
+                    <div className="relative flex items-center gap-4">
+                      <span
+                        className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selected.tile} ${selected.color} ring-1 ring-inset ring-slate-900/5 dark:ring-white/10`}
+                      >
+                        <Icon className="h-8 w-8" />
+                      </span>
+                      <div className="min-w-0 pr-8">
+                        <h3 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+                          {selected.name}
+                        </h3>
+                        <span className="mt-1.5 inline-flex rounded-full border border-indigo-500/20 bg-indigo-500/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-indigo-600 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300">
+                          {selectedLocalized.categoryLabel}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                  <div>
-                    <h3 className={`text-2xl sm:text-3xl font-bold ${
-                      theme === 'dark' ? 'text-white' : 'text-gray-900'
-                    }`}>
-                      {selectedSkill.name}
-                    </h3>
+                  );
+                })()}
+
+                <div className="relative mt-6">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="uppercase tracking-[0.14em]">{t.skills.proficiency}</span>
+                    <span className="text-indigo-600 dark:text-indigo-300">
+                      {selectedLocalized.level}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex gap-1.5">
+                    {Array.from({ length: 5 }).map((_, bar) => (
+                      <motion.span
+                        key={bar}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ delay: 0.12 + bar * 0.07, duration: 0.3 }}
+                        style={{ originX: 0 }}
+                        className={`h-2 flex-1 rounded-full ${
+                          bar < selected.proficiency
+                            ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400'
+                            : 'bg-slate-200 dark:bg-white/10'
+                        }`}
+                      />
+                    ))}
                   </div>
                 </div>
 
-                {/* Description with fixed height for 3 lines */}
-                <div className="min-h-[84px] mb-4">
-                  <p className={`text-base leading-relaxed ${
-                    theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
-                  }`}>
-                    {getSkillDescription(selectedSkill)}
-                  </p>
-                </div>
+                <p className="relative mt-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
+                  {selectedLocalized.description}
+                </p>
 
-                {/* Close button */}
                 <button
-                  onClick={() => setSelectedSkill(null)}
-                  className={`w-full py-2 px-4 rounded-lg font-semibold transition-colors duration-200 ${
-                    theme === 'dark'
-                      ? 'bg-gray-700 hover:bg-gray-600 text-white'
-                      : 'bg-gray-200 hover:bg-gray-300 text-gray-800'
-                  }`}
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="btn-secondary relative mt-7 w-full"
                 >
-                  {t.skills?.close || 'Close'}
+                  {t.skills.close}
                 </button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
-};
-
-export default Skills;
+}

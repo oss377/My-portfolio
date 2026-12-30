@@ -1,10 +1,23 @@
-"use client";
+'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Toaster, toast } from 'react-hot-toast';
-import { FaPaperPlane, FaExclamationCircle, FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaBuilding, FaLinkedin, FaTelegramPlane } from 'react-icons/fa';
+import type { IconType } from 'react-icons';
+import {
+  FaCheckCircle,
+  FaEnvelope,
+  FaExclamationCircle,
+  FaExternalLinkAlt,
+  FaLinkedin,
+  FaMapMarkerAlt,
+  FaPaperPlane,
+  FaPhoneAlt,
+  FaTelegramPlane,
+} from 'react-icons/fa';
+import { useLanguage } from '@/context/LanguageContext';
+import SectionHeading from './SectionHeading';
 
 interface FormData {
   name: string;
@@ -13,332 +26,367 @@ interface FormData {
   message: string;
 }
 
-const ContactForm: React.FC = () => {
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    company: '',
-    message: ''
-  });
+type SubmitStatus = 'idle' | 'success' | 'error';
+
+const inputClass =
+  'peer w-full rounded-xl border border-slate-200 bg-white/80 px-4 pb-2 pt-6 text-sm font-medium text-slate-900 outline-none transition-all duration-300 placeholder-transparent focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-indigo-400/70';
+
+const labelClass =
+  'pointer-events-none absolute left-4 top-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:text-slate-400 peer-focus:top-2 peer-focus:text-[11px] peer-focus:uppercase peer-focus:tracking-wide peer-focus:text-indigo-500 dark:text-slate-500 dark:peer-focus:text-indigo-300';
+
+export default function Contact() {
+  const { t } = useLanguage();
+  const [formData, setFormData] = useState<FormData>({ name: '', email: '', company: '', message: '' });
   const [loading, setLoading] = useState(false);
-  const [messageLength, setMessageLength] = useState(0);
-  const [submitStatus, setSubmitStatus] = useState<{ status: 'idle' | 'success' | 'error', message?: string }>({ status: 'idle' });
-  const form = useRef<HTMLFormElement>(null);
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
+  const formRef = useRef<HTMLFormElement>(null);
   const messageMaxLength = 500;
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    if (name === 'message') setMessageLength(value.length);
-    setFormData(prev => ({ ...prev, [name]: value }));
+  const contactItems: {
+    label: string;
+    value: string;
+    href: string;
+    icon: IconType;
+    external: boolean;
+  }[] = [
+    {
+      label: t.contact.emailLabel,
+      value: 'awekeadisie@gmail.com',
+      href: 'mailto:awekeadisie@gmail.com',
+      icon: FaEnvelope,
+      external: false,
+    },
+    {
+      label: t.contact.phoneLabel,
+      value: '+251 983 424 369',
+      href: 'tel:+251983424369',
+      icon: FaPhoneAlt,
+      external: false,
+    },
+    {
+      label: t.contact.locationLabel,
+      value: t.contact.locationValue,
+      href: 'https://www.google.com/maps/place/Addis+Ababa',
+      icon: FaMapMarkerAlt,
+      external: true,
+    },
+  ];
+
+  const socials: { label: string; href: string; icon: IconType; external: boolean }[] = [
+    {
+      label: t.contact.linkedin,
+      href: 'https://www.linkedin.com/in/aweke-adisie-248a26373/',
+      icon: FaLinkedin,
+      external: true,
+    },
+    { label: t.contact.telegram, href: 'https://t.me/Comawecom', icon: FaTelegramPlane, external: true },
+    { label: t.contact.emailLabel, href: 'mailto:awekeadisie@gmail.com', icon: FaEnvelope, external: false },
+  ];
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = event.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (submitStatus !== 'idle') setSubmitStatus('idle');
   };
 
   const validateForm = () => {
     if (!formData.name.trim()) {
-      toast.error(<div className="flex items-center gap-2"><FaExclamationCircle className="text-red-600" />Please enter your name</div>);
+      toast.error(t.contact.validationName);
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      toast.error(<div className="flex items-center gap-2"><FaExclamationCircle className="text-red-600" />Please enter a valid email address</div>);
+      toast.error(t.contact.validationEmail);
       return false;
     }
     if (!formData.message.trim()) {
-      toast.error(<div className="flex items-center gap-2"><FaExclamationCircle className="text-red-600" />Please enter your message</div>);
+      toast.error(t.contact.validationMessage);
       return false;
     }
     if (formData.message.length > messageMaxLength) {
-      toast.error(<div className="flex items-center gap-2"><FaExclamationCircle className="text-red-600" />Message exceeds {messageMaxLength} characters</div>);
+      toast.error(t.contact.validationLength.replace('{0}', String(messageMaxLength)));
       return false;
     }
     return true;
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!validateForm() || !formRef.current) return;
 
     setLoading(true);
-    setSubmitStatus({ status: 'idle' });
+    setSubmitStatus('idle');
 
     try {
       await emailjs.sendForm(
         process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_6zc7h4c',
         process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_xlm8hpt',
-        form.current!,
+        formRef.current,
         process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'aYJfTd5zdKZbso_E4'
       );
-      
-      setSubmitStatus({ 
-        status: 'success', 
-        message: "Message sent successfully! I'll get back to you soon." 
-      });
-      toast.success(<div className="flex items-center gap-2"><FaPaperPlane className="text-green-600" />Message sent successfully!</div>);
-      
+
+      setSubmitStatus('success');
+      toast.success(t.contact.successMessage);
       setFormData({ name: '', email: '', company: '', message: '' });
-      setMessageLength(0);
-      form.current?.reset();
-    } catch (err) {
-      setSubmitStatus({ 
-        status: 'error', 
-        message: 'Failed to send message. Please try again or email me directly at awekeadisie@gmail.com.' 
-      });
-      toast.error(<div className="flex items-center gap-2"><FaExclamationCircle className="text-red-600" />Failed to send message. Please try again.</div>);
-      console.error('EmailJS error:', err);
+      formRef.current.reset();
+    } catch (error) {
+      console.error('EmailJS error:', error);
+      setSubmitStatus('error');
+      toast.error(t.contact.errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8, ease: 'easeOut' }}
-      viewport={{ once: true }}
-      id="contact"
-      className="min-h-screen flex items-center justify-center py-20 bg-gradient-to-br from-gray-900 via-indigo-900/50 to-blue-900/50 relative overflow-hidden"
-    >
-      <Toaster />
-      
-      {/* Background Glows */}
-      <div className="absolute inset-0">
-        <div className="absolute top-0 -left-20 w-72 h-72 bg-teal-500/20 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 -right-20 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-700" />
+    <section id="contact" className="relative scroll-mt-24 py-24 sm:py-28">
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          style: {
+            background: '#0b1224',
+            color: '#f8fafc',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '14px',
+            fontSize: '14px',
+          },
+        }}
+      />
+
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/30 to-transparent" />
+        <div className="absolute left-1/4 top-10 h-80 w-80 rounded-full bg-indigo-400/15 blur-[120px] dark:bg-indigo-600/20" />
+        <div className="absolute bottom-10 right-1/4 h-80 w-80 rounded-full bg-cyan-300/20 blur-[120px] dark:bg-cyan-500/10" />
+        <div className="bg-grid absolute inset-0 opacity-30 dark:opacity-20" />
       </div>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="text-center mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-5xl font-extrabold mb-4 tracking-tight drop-shadow-md text-white"
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading
+          eyebrow={t.contact.eyebrow}
+          title={t.contact.title}
+          description={t.contact.description}
+        />
+
+        <div className="mt-14 grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8">
+          <motion.div
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="card relative flex flex-col overflow-hidden p-7 sm:p-8"
           >
-            Get In Touch
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="text-xl max-w-3xl mx-auto leading-relaxed drop-shadow-md text-gray-100"
+            <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-indigo-500/15 blur-3xl" />
+
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              {t.contact.available}
+            </span>
+
+            <h3 className="relative mt-6 font-display text-xl font-bold text-slate-900 dark:text-white">
+              {t.contact.infoTitle}
+            </h3>
+            <p className="relative mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              {t.contact.description2}
+            </p>
+
+            <div className="relative mt-7 space-y-3">
+              {contactItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener noreferrer' : undefined}
+                    className="group flex items-center gap-4 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3.5 transition-all duration-300 hover:border-indigo-300/70 hover:bg-indigo-50/60 dark:border-white/5 dark:bg-white/[0.03] dark:hover:border-indigo-400/30 dark:hover:bg-white/[0.05]"
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/15 to-violet-500/15 text-indigo-600 transition-transform duration-300 group-hover:scale-110 dark:text-indigo-300">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+                        {item.label}
+                      </span>
+                      <span className="block truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-indigo-600 dark:text-slate-200 dark:group-hover:text-indigo-300">
+                        {item.value}
+                      </span>
+                    </span>
+                    <FaExternalLinkAlt className="h-3 w-3 shrink-0 text-slate-300 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-indigo-500 dark:text-slate-600 dark:group-hover:text-indigo-300" />
+                  </a>
+                );
+              })}
+            </div>
+
+            <div className="relative mt-8">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
+                {t.contact.connect}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {socials.map((social) => {
+                  const Icon = social.icon;
+                  return (
+                    <motion.a
+                      key={social.label}
+                      href={social.href}
+                      target={social.external ? '_blank' : undefined}
+                      rel={social.external ? 'noopener noreferrer' : undefined}
+                      whileHover={{ y: -3 }}
+                      whileTap={{ scale: 0.96 }}
+                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-indigo-400/40 dark:hover:text-white"
+                    >
+                      <Icon className="h-4 w-4" />
+                      {social.label}
+                    </motion.a>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="card relative overflow-hidden p-7 sm:p-8"
           >
-            Have a project in mind? Let's discuss how we can work together.
-          </motion.p>
-        </div>
+            <div className="pointer-events-none absolute -bottom-16 -left-16 h-44 w-44 rounded-full bg-violet-500/15 blur-3xl" />
 
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Contact Information */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              className="p-8 rounded-2xl shadow-lg backdrop-blur-lg bg-gray-800/70 border border-gray-600/50"
-            >
-              <h3 className="text-2xl font-bold mb-6 text-white">
-                Contact Information
-              </h3>
-              <div className="space-y-6">
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  className="flex items-start space-x-4"
-                >
-                  <div className="p-2 rounded-lg bg-indigo-600/20">
-                    <FaEnvelope className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-lg text-gray-300">
-                      Email
-                    </h4>
-                    <a
-                      href="mailto:awekeadisie@gmail.com"
-                      className="hover:underline text-lg text-indigo-400"
-                    >
-                      awekeadisie@gmail.com
-                    </a>
-                  </div>
-                </motion.div>
+            <h3 className="relative font-display text-xl font-bold text-slate-900 dark:text-white">
+              {t.contact.formTitle}
+            </h3>
 
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  className="flex items-start space-x-4"
-                >
-                  <div className="p-2 rounded-lg bg-indigo-600/20">
-                    <FaPhoneAlt className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-lg text-gray-300">
-                      Phone
-                    </h4>
-                    <a
-                      href="tel:+251983424369"
-                      className="hover:underline text-lg text-indigo-400"
-                    >
-                      +251 983 424 369
-                    </a>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  className="flex items-start space-x-4"
-                >
-                  <div className="p-2 rounded-lg bg-indigo-600/20">
-                    <FaMapMarkerAlt className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-lg text-gray-300">
-                      Location
-                    </h4>
-                    <p className="text-lg text-gray-400">
-                      Addis Ababa, Ethiopia
-                    </p>
-                  </div>
-                </motion.div>
-              </div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.6 }}
-                className="mt-8 p-6 rounded-lg bg-gray-700/50"
-              >
-                <p className="text-base leading-relaxed text-gray-300">
-                  I'm excited to discuss new opportunities, creative projects, or potential collaborations. Reach out today!
-                </p>
-              </motion.div>
-
-              {/* Social Media Links */}
-              <div className="mt-6 space-y-3">
-                <p className="text-lg font-semibold text-teal-400">Connect with me:</p>
-                <a
-                  href="https://www.linkedin.com/https://https://www.linkedin.com/in/aweke-adisie-248a26373/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 bg-teal-600 hover:bg-teal-700 transition rounded-lg px-4 py-3"
-                >
-                  <FaLinkedin /> LinkedIn
-                </a>
-                <a
-                  href="https://t.me/Comawecom"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 bg-purple-600 hover:bg-purple-700 transition rounded-lg px-4 py-3"
-                >
-                  <FaTelegramPlane /> Telegram
-                </a>
-              </div>
-            </motion.div>
-
-            {/* Contact Form */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              className="p-8 rounded-2xl shadow-lg backdrop-blur-lg bg-gray-800/70 border border-gray-600/50"
-            >
-              {/* Modern Floating Label Form */}
-              <form ref={form} onSubmit={handleSubmit} className="space-y-6">
-                {/* Name and Email */}
-                {[
-                  { label: 'Your Name', type: 'text', name: 'name' },
-                  { label: 'Your Email', type: 'email', name: 'email' },
-                  { label: 'Organization Name', type: 'text', name: 'company' }
-                ].map((field) => (
-                  <div key={field.name} className="relative">
-                    <motion.input
-                      whileFocus={{ scale: 1.02, transition: { duration: 0.3 } }}
-                      type={field.type}
-                      name={field.name}
-                      value={formData[field.name as keyof FormData]}
-                      onChange={handleChange}
-                      className="peer w-full px-4 pt-5 pb-2 rounded-lg bg-white/10 border border-gray-600 text-white focus:border-teal-400 focus:ring-1 focus:ring-teal-400 outline-none transition placeholder-transparent"
-                      placeholder=" "
-                      required={field.name !== 'company'}
-                    />
-                    <label className="absolute left-4 top-2 text-gray-400 text-sm transition-all peer-placeholder-shown:top-5 peer-placeholder-shown:text-gray-400 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-teal-400 peer-focus:text-sm">
-                      {field.label} {field.name !== 'company' && '*'}
-                    </label>
-                  </div>
-                ))}
-
-                {/* Message Textarea */}
+            <form ref={formRef} onSubmit={handleSubmit} className="relative mt-6 space-y-5" noValidate>
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="relative">
-                  <motion.textarea
-                    whileFocus={{ scale: 1.02, transition: { duration: 0.3 } }}
-                    name="message"
-                    value={formData.message}
+                  <input
+                    id="contact-name"
+                    type="text"
+                    name="name"
+                    value={formData.name}
                     onChange={handleChange}
-                    rows={5}
-                    maxLength={messageMaxLength}
                     placeholder=" "
-                    className="peer w-full px-4 pt-5 pb-2 rounded-lg bg-white/10 border border-gray-600 text-white focus:border-teal-400 focus:ring-1 focus:ring-teal-400 outline-none resize-y transition placeholder-transparent"
+                    autoComplete="name"
+                    className={inputClass}
                     required
                   />
-                  <label className="absolute left-4 top-2 text-gray-400 text-sm transition-all peer-placeholder-shown:top-5 peer-placeholder-shown:text-gray-400 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-teal-400 peer-focus:text-sm">
-                    Your Message *
+                  <label htmlFor="contact-name" className={labelClass}>
+                    {t.contact.nameLabel} <span className="text-rose-400">*</span>
                   </label>
-                  <p className={`text-sm mt-1 ${messageLength > messageMaxLength * 0.9 ? 'text-red-500' : 'text-gray-400'}`}>
-                    {messageLength}/{messageMaxLength}
-                  </p>
                 </div>
 
-                {/* Status Messages */}
-                <AnimatePresence>
-                  {submitStatus.status === 'success' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="p-4 rounded-lg bg-green-600/20 text-green-400"
-                    >
-                      ✅ {submitStatus.message}
-                    </motion.div>
-                  )}
-                  {submitStatus.status === 'error' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="p-4 rounded-lg bg-red-600/20 text-red-400"
-                    >
-                      ❌ {submitStatus.message}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <div className="relative">
+                  <input
+                    id="contact-email"
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder=" "
+                    autoComplete="email"
+                    className={inputClass}
+                    required
+                  />
+                  <label htmlFor="contact-email" className={labelClass}>
+                    {t.contact.emailInputLabel} <span className="text-rose-400">*</span>
+                  </label>
+                </div>
+              </div>
 
-                {/* Submit Button */}
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: loading ? 1 : 1.05 }}
-                  whileTap={{ scale: loading ? 1 : 0.95 }}
-                  disabled={loading}
-                  className={`w-full py-4 px-6 rounded-lg font-semibold text-lg flex items-center justify-center gap-2 transition-all duration-300 shadow-md ${
-                    loading
-                      ? 'bg-gray-500 cursor-not-allowed animate-pulse'
-                      : 'bg-gradient-to-r from-teal-400 to-purple-600 hover:from-teal-500 hover:to-purple-700 text-white'
+              <div className="relative">
+                <input
+                  id="contact-company"
+                  type="text"
+                  name="company"
+                  value={formData.company}
+                  onChange={handleChange}
+                  placeholder=" "
+                  autoComplete="organization"
+                  className={inputClass}
+                />
+                <label htmlFor="contact-company" className={labelClass}>
+                  {t.contact.companyLabel}
+                </label>
+              </div>
+
+              <div className="relative">
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  rows={5}
+                  maxLength={messageMaxLength}
+                  placeholder=" "
+                  className={`${inputClass} resize-y`}
+                  required
+                />
+                <label htmlFor="contact-message" className={labelClass}>
+                  {t.contact.messageLabel} <span className="text-rose-400">*</span>
+                </label>
+                <p
+                  className={`mt-1.5 text-right text-xs font-medium ${
+                    formData.message.length > messageMaxLength * 0.9
+                      ? 'text-rose-500'
+                      : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
-                  {loading ? (
-                    <span className="flex items-center justify-center">
-                      <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Sending...
-                    </span>
-                  ) : (
-                    <>
-                      <FaPaperPlane /> Send Message
-                    </>
-                  )}
-                </motion.button>
-              </form>
-            </motion.div>
-          </div>
+                  {formData.message.length}/{messageMaxLength}
+                </p>
+              </div>
+
+              <AnimatePresence>
+                {submitStatus === 'success' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300"
+                    role="status"
+                  >
+                    <FaCheckCircle className="h-4 w-4 shrink-0" />
+                    {t.contact.successMessage}
+                  </motion.div>
+                )}
+                {submitStatus === 'error' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300"
+                    role="alert"
+                  >
+                    <FaExclamationCircle className="h-4 w-4 shrink-0" />
+                    {t.contact.errorMessage}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <motion.button
+                type="submit"
+                disabled={loading}
+                whileHover={loading ? undefined : { scale: 1.02 }}
+                whileTap={loading ? undefined : { scale: 0.98 }}
+                className="btn-primary group relative w-full"
+              >
+                {loading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    {t.contact.sending}
+                  </>
+                ) : (
+                  <>
+                    <FaPaperPlane className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    {t.contact.sendButton}
+                  </>
+                )}
+              </motion.button>
+            </form>
+          </motion.div>
         </div>
       </div>
-    </motion.section>
+    </section>
   );
-};
-
-export default ContactForm;
+}

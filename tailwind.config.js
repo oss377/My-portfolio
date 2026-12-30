@@ -1,40 +1,46 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    './src/**/*.{js,ts,jsx,tsx}',
-    './components/**/*.{js,ts,jsx,tsx}',
+    './src/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
-        'noto-serif-ethiopic': ['Noto Serif Ethiopic', 'serif'],
-        'inter': ['Inter', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '"Noto Serif Ethiopic"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Sora', '"Noto Serif Ethiopic"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        ethiopic: ['"Noto Serif Ethiopic"', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
-      backdropBlur: {
-        xs: '2px',
-      },
-      animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
-        'float': 'float 3s ease-in-out infinite',
+      boxShadow: {
+        glow: '0 0 40px -12px rgba(99, 102, 241, 0.55)',
+        'glow-cyan': '0 0 40px -12px rgba(34, 211, 238, 0.45)',
+        soft: '0 20px 50px -24px rgba(15, 23, 42, 0.25)',
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
           '50%': { transform: 'translateY(-10px)' },
-        }
+        },
+        blob: {
+          '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+          '33%': { transform: 'translate(30px, -40px) scale(1.08)' },
+          '66%': { transform: 'translate(-25px, 25px) scale(0.95)' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
       },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-      }
+      animation: {
+        float: 'float 6s ease-in-out infinite',
+        blob: 'blob 14s ease-in-out infinite',
+        shimmer: 'shimmer 2.5s linear infinite',
+      },
     },
   },
   plugins: [],
-  darkMode: 'class',
 };
